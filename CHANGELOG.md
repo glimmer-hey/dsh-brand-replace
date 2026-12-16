@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-16
+
+### Changed
+
+- 宿主兼容范围改为 `>=0.3.0-0 <0.3.0-rc.4`，即支持到 `0.3.0-rc.3`。
+
 ## [1.3.1] — 2026-12-16
 
 ### Changed

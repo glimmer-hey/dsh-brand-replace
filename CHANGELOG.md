@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this plugin are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/), and this project
+adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] — 2026-12-16
+
+### Added
+
+- Settings page at **Settings → Brand** with three display modes: follow native, text, image.
+- Separate artwork for the light and dark themes, switched automatically.
+- Adjustable height (12–48 px) and gap to the whale icon (0–80 px).
+- Live preview for both themes while editing.
+- Reset to defaults (back to the native branding).
+
+### Notes
+
+- Configuration is stored in the browser (localStorage); the plugin makes no network
+  requests and needs no Host permission.
+- Follow-native mode registers nothing, so the default appearance is identical to stock
+  DeepSeek Harness.
+- No DeepSeek logo or brand artwork is bundled.

@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-16
+
+### Changed
+
+- 图片宽度范围改为 0–200 px，默认 180 px（原为上限 360 px、默认自动）。
+- 图片缩略图框放大到 132 × 44 px，便于分辨上传效果。
+
 ## [1.3.0] — 2026-12-16
 
 ### Added

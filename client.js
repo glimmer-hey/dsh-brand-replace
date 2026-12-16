@@ -12,9 +12,10 @@
   const PLUGIN_ID = "dsh-brand-replace";
   const STYLE_ID = PLUGIN_ID + "-style";
   /** 与 package.json 的 version 保持一致；tests 会校验。发版后配置自动回到默认。 */
-  const PLUGIN_VERSION = "1.3.0";
+  const PLUGIN_VERSION = "1.3.1";
   const STORAGE_KEY = PLUGIN_ID + ".config";
-  const MAX_WIDTH = 360;
+  const MAX_WIDTH = 200;
+  const DEFAULT_WIDTH = 180;
   const MAX_HEIGHT = 24;
   const DEFAULT_HEIGHT = 22;
 
@@ -54,7 +55,7 @@
       lightImg: str(s.lightImg),
       imgFit: FITS.indexOf(fit) >= 0 ? fit : "contain",
       align: ALIGNS.indexOf(align) >= 0 ? align : "left",
-      width: clamp(num(s.width, 0), 0, MAX_WIDTH),
+      width: clamp(num(s.width, DEFAULT_WIDTH), 0, MAX_WIDTH),
       height: clamp(num(s.height, DEFAULT_HEIGHT), 12, MAX_HEIGHT),
       gap: clamp(num(s.gap, 10), 0, 80)
     };
@@ -212,7 +213,7 @@
     input: { fontSize: "13px", lineHeight: "20px", padding: "5px 9px", width: "100%", boxSizing: "border-box", borderRadius: "7px", border: "0.5px solid var(--dsw-alias-border-l2)", background: "var(--dsw-alias-bg-base)", color: "var(--dsw-alias-label-primary)", outline: "none" },
     slider: { width: "100%", maxWidth: "300px" },
     value: { fontSize: "12px", color: "var(--dsw-alias-label-secondary)", minWidth: "62px", fontVariantNumeric: "tabular-nums" },
-    thumb: { width: "86px", height: "30px", borderRadius: "6px", border: "0.5px solid var(--dsw-alias-border-l2)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" },
+    thumb: { width: "132px", height: "44px", borderRadius: "7px", border: "0.5px solid var(--dsw-alias-border-l2)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" },
     divider: { height: "0.5px", background: "var(--dsw-alias-border-l2)" },
     preview: { display: "flex", gap: "10px", flexWrap: "wrap" },
     pvBox: { display: "flex", alignItems: "center", padding: "12px 14px", borderRadius: "8px", border: "0.5px solid var(--dsw-alias-border-l2)", minWidth: "280px", overflow: "hidden" },
@@ -238,8 +239,8 @@
   function Thumb(props) {
     return h("div", { style: Object.assign({ background: props.dark ? "#1b1b1c" : "#f5f5f5" }, S.thumb) },
       props.src
-        ? h("img", { src: props.src, alt: "", style: { maxHeight: "22px", maxWidth: "78px", objectFit: "contain" } })
-        : h("span", { style: { fontSize: "10.5px", color: props.dark ? "#8a8a8a" : "#999" } }, "未设置")
+        ? h("img", { src: props.src, alt: "", style: { maxHeight: "34px", maxWidth: "120px", objectFit: "contain" } })
+        : h("span", { style: { fontSize: "11.5px", color: props.dark ? "#8a8a8a" : "#999" } }, "未设置")
     );
   }
 
@@ -455,7 +456,7 @@
           h("span", { style: S.value }, cfg.gap + " px")
         )
       ),
-      h("div", { style: S.hint }, "「宽度」是品牌位占用的横向区域；设为自动时按内容收缩，对齐看不出差别。拉到最宽可铺满侧边栏。"),
+      h("div", { style: S.hint }, "「宽度」是品牌位占用的横向区域，范围 0–200 px，默认 180 px；拉到最左（0）为自动，按内容收缩，此时对齐看不出差别。"),
 
       h("div", { style: S.divider }),
 

@@ -10,7 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Settings page at **Settings → Brand** with three display modes: follow native, text, image.
+- Settings page at **设置 → 品牌替换** with three display modes: follow native, text, image.
 - Separate artwork for the light and dark themes, switched automatically.
 - Adjustable height (12–48 px) and gap to the whale icon (0–80 px).
 - Live preview for both themes while editing.
@@ -23,6 +23,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   first public release.
 
 ### Notes
+
+- The settings page, plugin metadata and package description are in Chinese; the English
+  README is kept as `README.en.md`.
 
 - Configuration is stored in the browser (localStorage); the plugin makes no network
   requests and needs no Host permission.

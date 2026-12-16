@@ -35,7 +35,7 @@
   "engines": {
     "DSH": ">=0.3.0-0 <1.0.0"
   },
-  "DSH": {
+  "dsh": {
     "client": {
       "platform": "web"
     },

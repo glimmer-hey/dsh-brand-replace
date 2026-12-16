@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Live preview for both themes while editing.
 - Reset to defaults (back to the native branding).
 
+### Fixed
+
+- The manifest container field that declares `bundle` and `client` used the wrong key, which made
+  the host skip the package with `declares no bundle in its package.json`. Corrected before the
+  first public release.
+
 ### Notes
 
 - Configuration is stored in the browser (localStorage); the plugin makes no network

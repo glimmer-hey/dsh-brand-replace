@@ -294,7 +294,7 @@
         ensureStyle();
 
         // 继承 single 槽：与官方同为 priority 0 会抛错，priority:-1 才能成为活跃占用者。
-        // 默认「跟随原生」时不注册，外观保持 DSH 原样。
+        // 默认「跟随原生」时不注册，外观保持 DeepSeek Harness 原样。
         ctx.slots.inject("sidebar.brand.name", () => {
           let dispose = null;
           const sync = () => {

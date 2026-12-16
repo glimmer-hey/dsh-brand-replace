@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.1] — 2026-12-16
+
+### Fixed
+
+- 配置键升级后已填内容会丢失：读取时先把上一版配置里的文字与图片迁移过来，再清理旧键。
+
 ## [1.2.0] — 2026-12-16
 
 ### Added

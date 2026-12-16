@@ -69,10 +69,24 @@
         if (saved) {
           raw = JSON.parse(saved);
         } else {
-          LEGACY_KEYS.forEach((k) => { try { window.localStorage.removeItem(k); } catch (e) {} });
+          // 兼容迁移：当前键为空时，接管上一版里用户实际填过的内容，避免升级后设置丢失。
+          for (const k of LEGACY_KEYS) {
+            try {
+              const legacy = window.localStorage.getItem(k);
+              if (!legacy) continue;
+              const parsed = JSON.parse(legacy);
+              if (parsed && typeof parsed === "object" &&
+                  (parsed.text || parsed.darkImg || parsed.lightImg)) {
+                raw = parsed;
+                break;
+              }
+            } catch (e) {}
+          }
         }
       } catch (e) { raw = {}; }
       cache = normalize(raw);
+      // 迁移完成后再清理旧键，避免下次重复读取。
+      LEGACY_KEYS.forEach((k) => { try { window.localStorage.removeItem(k); } catch (e) {} });
     }
     return cache;
   }

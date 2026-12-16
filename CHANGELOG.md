@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-12-16
+
+### Changed
+
+- 宿主兼容下限下探到 `0.2.2`，并补上 `0.2.3` 预发布子句；上界仍为 `0.3.0-rc.3`。
+  `0.2.0` / `0.2.1` 不在范围内：那时宿主还没有 `settings.section` 插槽，装了也不会出现设置页。
+
 ## [1.3.2] — 2026-12-16
 
 ### Changed

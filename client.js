@@ -12,7 +12,7 @@
   const PLUGIN_ID = "dsh-brand-replace";
   const STYLE_ID = PLUGIN_ID + "-style";
   /** 与 package.json 的 version 保持一致；tests 会校验。发版后配置自动回到默认。 */
-  const PLUGIN_VERSION = "1.3.2";
+  const PLUGIN_VERSION = "1.3.3";
   const STORAGE_KEY = PLUGIN_ID + ".config";
   const MAX_WIDTH = 200;
   const DEFAULT_WIDTH = 180;

@@ -63,3 +63,9 @@ test("client.js 语法可编译", () => {
 test("版本号与 CHANGELOG 一致", () => {
   assert.ok(read("CHANGELOG.md").includes(`## [${pkg.version}]`), "CHANGELOG 缺少当前版本段");
 });
+
+test("client.js 的 PLUGIN_VERSION 与 package.json 一致", () => {
+  const m = /const PLUGIN_VERSION = "([^"]+)"/.exec(read("client.js"));
+  assert.ok(m, "client.js 缺少 PLUGIN_VERSION 常量");
+  assert.equal(m[1], pkg.version, "发版时需同步 client.js 的 PLUGIN_VERSION");
+});

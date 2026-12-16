@@ -4,30 +4,28 @@
  * Replaces the sidebar brand text (`sidebar.brand.name`) with your own text or
  * image. The whale mark (`sidebar.brand.mark`) is left untouched.
  *
- * One panel: type text (with font options) and/or upload images (with a fit
- * option). Text and image share the same seat, so an image wins when both are
- * set; leave both empty to keep the host default. Nothing is sent anywhere.
+ * One panel: text (with font options) and/or image (with fit option), a shared
+ * area width used for alignment, size sliders, and a live preview. Leave text
+ * and images empty to keep the host default. Nothing is sent anywhere.
  */
 (() => {
   const PLUGIN_ID = "dsh-brand-replace";
   const STYLE_ID = PLUGIN_ID + "-style";
-  const STORAGE_KEY = PLUGIN_ID + ".config.v5";
-  const LEGACY_KEYS = [
-    PLUGIN_ID + ".config.v4",
-    PLUGIN_ID + ".config.v3",
-    PLUGIN_ID + ".config.v2",
-    PLUGIN_ID + ".config.v1"
-  ];
-  /** 宽度上限：侧边栏品牌位扣除鲸鱼图标后的常见可用宽度，允许超出以裁切。 */
+  /** 与 package.json 的 version 保持一致；tests 会校验。发版后配置自动回到默认。 */
+  const PLUGIN_VERSION = "1.3.0";
+  const STORAGE_KEY = PLUGIN_ID + ".config";
   const MAX_WIDTH = 360;
+  const MAX_HEIGHT = 24;
+  const DEFAULT_HEIGHT = 22;
 
-  const FONT_FAMILIES = {
+  const FONTS = {
     host: "inherit",
     sans: 'system-ui, -apple-system, "PingFang SC", "Helvetica Neue", sans-serif',
     serif: 'Georgia, "Songti SC", "Times New Roman", serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, monospace'
   };
-  const FIT_VALUES = ["contain", "fill", "cover"];
+  const FITS = ["contain", "fill", "cover"];
+  const ALIGNS = ["left", "center", "right"];
 
   let React = null;
   const h = (type, props, ...children) => React.createElement(type, props, ...children);
@@ -45,80 +43,81 @@
     const str = (v) => (typeof v === "string" ? v : "");
     const family = str(s.fontFamily);
     const fit = str(s.imgFit);
+    const align = str(s.align);
     const weight = num(s.fontWeight, 600);
     return {
       text: str(s.text),
-      fontFamily: Object.prototype.hasOwnProperty.call(FONT_FAMILIES, family) ? family : "host",
+      fontFamily: Object.prototype.hasOwnProperty.call(FONTS, family) ? family : "host",
       fontWeight: [400, 500, 600, 700].indexOf(weight) >= 0 ? weight : 600,
       italic: s.italic === true,
       darkImg: str(s.darkImg),
       lightImg: str(s.lightImg),
-      imgFit: FIT_VALUES.indexOf(fit) >= 0 ? fit : "contain",
-      // 0 = 自动（按高度等比），大于 0 时使用固定像素宽度。
+      imgFit: FITS.indexOf(fit) >= 0 ? fit : "contain",
+      align: ALIGNS.indexOf(align) >= 0 ? align : "left",
       width: clamp(num(s.width, 0), 0, MAX_WIDTH),
-      height: clamp(num(s.height, 24), 12, 48),
+      height: clamp(num(s.height, DEFAULT_HEIGHT), 12, MAX_HEIGHT),
       gap: clamp(num(s.gap, 10), 0, 80)
     };
   }
 
+  /**
+   * 配置按插件版本隔离：只有本版本写入的配置才被采用，其余一律回到默认。
+   * 这样每次发行都是默认设置，不会带着上一版的个人设置发布。
+   */
   function getConfig() {
     if (!cache) {
       let raw = {};
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
         if (saved) {
-          raw = JSON.parse(saved);
-        } else {
-          // 兼容迁移：当前键为空时，接管上一版里用户实际填过的内容，避免升级后设置丢失。
-          for (const k of LEGACY_KEYS) {
-            try {
-              const legacy = window.localStorage.getItem(k);
-              if (!legacy) continue;
-              const parsed = JSON.parse(legacy);
-              if (parsed && typeof parsed === "object" &&
-                  (parsed.text || parsed.darkImg || parsed.lightImg)) {
-                raw = parsed;
-                break;
-              }
-            } catch (e) {}
-          }
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.__version === PLUGIN_VERSION) raw = parsed;
         }
       } catch (e) { raw = {}; }
       cache = normalize(raw);
-      // 迁移完成后再清理旧键，避免下次重复读取。
-      LEGACY_KEYS.forEach((k) => { try { window.localStorage.removeItem(k); } catch (e) {} });
     }
     return cache;
   }
 
-  /** 图片优先于文字；两者都为空即不接管，使用宿主默认。 */
   function effective(cfg) {
     const hasImage = !!(cfg.darkImg || cfg.lightImg);
     const hasText = cfg.text.trim() !== "";
     return { hasImage: hasImage, hasText: hasText, active: hasImage || hasText };
   }
 
-  function textStyle(cfg, color) {
-    return {
-      fontFamily: FONT_FAMILIES[cfg.fontFamily],
-      fontWeight: cfg.fontWeight,
-      fontStyle: cfg.italic ? "italic" : "normal",
-      color: color
+  /** 品牌位整体：与鲸鱼的间距放在外层；宽度大于 0 时成为对齐用的区域。 */
+  function wrapStyle(cfg) {
+    const style = {
+      display: "inline-flex",
+      alignItems: "center",
+      minWidth: 0,
+      marginLeft: cfg.gap + "px",
+      "--br-h": cfg.height + "px"
     };
+    if (cfg.width > 0) {
+      style.width = cfg.width + "px";
+      style.justifyContent = cfg.align === "center" ? "center"
+        : cfg.align === "right" ? "flex-end" : "flex-start";
+    }
+    return style;
   }
 
-  /**
-   * 品牌文字位是 inline-flex 收缩链，图片的百分比宽度没有参照，铺满必须靠固定像素宽度。
-   * width = 0 时按高度等比；>0 时用该宽度作为框体，object-fit 才真正起作用。
-   */
   function imgStyle(cfg) {
     return {
       height: cfg.height + "px",
-      width: cfg.width > 0 ? cfg.width + "px" : "auto",
+      width: cfg.width > 0 ? "100%" : "auto",
       maxWidth: "none",
       maxHeight: "none",
       objectFit: cfg.imgFit === "fill" ? "fill" : cfg.imgFit === "cover" ? "cover" : "contain",
-      marginLeft: cfg.gap + "px"
+      flex: "none"
+    };
+  }
+
+  function textStyle(cfg) {
+    return {
+      fontFamily: FONTS[cfg.fontFamily],
+      fontWeight: cfg.fontWeight,
+      fontStyle: cfg.italic ? "italic" : "normal"
     };
   }
 
@@ -128,7 +127,12 @@
 
   function flush() {
     if (writeTimer !== null) { clearTimeout(writeTimer); writeTimer = null; }
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cache)); } catch (e) {}
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(Object.assign({}, cache, { __version: PLUGIN_VERSION }))
+      );
+    } catch (e) {}
   }
 
   function update(patch) {
@@ -154,10 +158,10 @@
 
   const CSS = [
     "[data-br-img]{user-select:none;pointer-events:none;display:block;}",
-    "[data-br-img][data-br-tone=dark]{display:none;}",
-    "body[data-ds-dark-theme] [data-br-img][data-br-tone=dark]{display:block;}",
-    "body[data-ds-dark-theme] [data-br-img][data-br-tone=light]{display:none;}",
-    "[data-br-text]{height:var(--br-h,24px);line-height:var(--br-h,24px);font-size:calc(var(--br-h,24px) * .78);letter-spacing:.02em;white-space:nowrap;margin-left:var(--br-gap,10px);color:var(--dsw-alias-label-primary);display:inline-block;}"
+    "[data-br-img][data-br-tone=dark]{display:none !important;}",
+    "body[data-ds-dark-theme] [data-br-img][data-br-tone=dark]{display:block !important;}",
+    "body[data-ds-dark-theme] [data-br-img][data-br-tone=light]{display:none !important;}",
+    "[data-br-text]{height:var(--br-h,24px);line-height:var(--br-h,24px);font-size:calc(var(--br-h,24px) * .78);letter-spacing:.02em;white-space:nowrap;color:var(--dsw-alias-label-primary);display:inline-block;}"
   ].join("\n");
 
   function ensureStyle() {
@@ -177,13 +181,7 @@
     ensureStyle();
 
     const state = effective(cfg);
-    const wrap = {
-      display: "inline-flex",
-      alignItems: "center",
-      minWidth: 0,
-      "--br-h": cfg.height + "px",
-      "--br-gap": cfg.gap + "px"
-    };
+    const wrap = wrapStyle(cfg);
 
     if (state.hasImage) {
       const lightSrc = cfg.lightImg || cfg.darkImg;
@@ -194,8 +192,7 @@
       );
     }
     if (state.hasText) {
-      return h("span", { style: wrap },
-        h("span", { "data-br-text": "1", style: textStyle(cfg) }, cfg.text));
+      return h("span", { style: wrap }, h("span", { "data-br-text": "1", style: textStyle(cfg) }, cfg.text));
     }
     return null;
   }
@@ -203,29 +200,30 @@
   /* ---------------- settings panel ---------------- */
 
   const S = {
-    page: { display: "flex", flexDirection: "column", gap: "22px", padding: "16px 20px 28px", maxWidth: "720px" },
-    group: { display: "flex", flexDirection: "column", gap: "8px" },
-    label: { fontSize: "13px", fontWeight: 600, color: "var(--dsw-alias-label-primary)" },
-    sub: { fontSize: "12px", color: "var(--dsw-alias-label-secondary)" },
-    hint: { fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-label-secondary)" },
-    warn: { fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-state-warning-primary, #c98a00)" },
-    row: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" },
+    page: { display: "flex", flexDirection: "column", gap: "18px", padding: "14px 20px 24px", maxWidth: "760px" },
+    groupTitle: { fontSize: "12px", fontWeight: 600, letterSpacing: ".04em", color: "var(--dsw-alias-label-secondary)", marginBottom: "2px" },
+    grid: { display: "grid", gridTemplateColumns: "68px minmax(0, 1fr)", gap: "10px 14px", alignItems: "center" },
+    rowLabel: { fontSize: "13px", color: "var(--dsw-alias-label-primary)", whiteSpace: "nowrap" },
+    body: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", minWidth: 0 },
+    hint: { fontSize: "11.5px", lineHeight: "17px", color: "var(--dsw-alias-label-secondary)", marginTop: "2px" },
+    warn: { fontSize: "11.5px", lineHeight: "17px", color: "var(--dsw-alias-state-warning-primary, #c98a00)" },
     btn: { fontSize: "12px", lineHeight: "18px", padding: "4px 10px", borderRadius: "7px", border: "0.5px solid var(--dsw-alias-border-l2)", background: "transparent", color: "var(--dsw-alias-label-primary)", cursor: "pointer" },
     btnOn: { fontSize: "12px", lineHeight: "18px", padding: "4px 10px", borderRadius: "7px", border: "0.5px solid var(--dsw-alias-state-business-primary)", background: "var(--dsw-alias-state-business-primary)", color: "#fff", cursor: "pointer" },
-    input: { fontSize: "13px", lineHeight: "20px", padding: "6px 10px", minWidth: "280px", borderRadius: "8px", border: "0.5px solid var(--dsw-alias-border-l2)", background: "var(--dsw-alias-bg-base)", color: "var(--dsw-alias-label-primary)", outline: "none" },
-    preview: { display: "flex", gap: "12px", flexWrap: "wrap" },
-    pvBox: { display: "flex", alignItems: "center", gap: "4px", padding: "10px 16px", borderRadius: "8px", border: "0.5px solid var(--dsw-alias-border-l2)", minWidth: "240px", overflow: "hidden" },
-    thumb: { width: "110px", height: "38px", borderRadius: "6px", border: "0.5px solid var(--dsw-alias-border-l2)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" },
-    slider: { width: "320px" },
-    divider: { height: "0.5px", background: "var(--dsw-alias-border-l2)", margin: "2px 0" }
+    input: { fontSize: "13px", lineHeight: "20px", padding: "5px 9px", width: "100%", boxSizing: "border-box", borderRadius: "7px", border: "0.5px solid var(--dsw-alias-border-l2)", background: "var(--dsw-alias-bg-base)", color: "var(--dsw-alias-label-primary)", outline: "none" },
+    slider: { width: "100%", maxWidth: "300px" },
+    value: { fontSize: "12px", color: "var(--dsw-alias-label-secondary)", minWidth: "62px", fontVariantNumeric: "tabular-nums" },
+    thumb: { width: "86px", height: "30px", borderRadius: "6px", border: "0.5px solid var(--dsw-alias-border-l2)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flex: "none" },
+    divider: { height: "0.5px", background: "var(--dsw-alias-border-l2)" },
+    preview: { display: "flex", gap: "10px", flexWrap: "wrap" },
+    pvBox: { display: "flex", alignItems: "center", padding: "12px 14px", borderRadius: "8px", border: "0.5px solid var(--dsw-alias-border-l2)", minWidth: "280px", overflow: "hidden" },
+    footer: { display: "flex", justifyContent: "flex-end" }
   };
 
   function Seg(props) {
-    return h("div", { style: S.row },
+    return h("div", { style: S.body },
       props.options.map((o) =>
         h("button", {
-          key: String(o.value),
-          type: "button",
+          key: String(o.value), type: "button",
           style: props.value === o.value ? S.btnOn : S.btn,
           onClick: function () { props.onChange(o.value); }
         }, o.label)
@@ -233,11 +231,15 @@
     );
   }
 
+  function Row(props) {
+    return h("div", { style: S.rowLabel }, props.label);
+  }
+
   function Thumb(props) {
     return h("div", { style: Object.assign({ background: props.dark ? "#1b1b1c" : "#f5f5f5" }, S.thumb) },
       props.src
-        ? h("img", { src: props.src, alt: "", style: { maxHeight: "26px", maxWidth: "100px", objectFit: "contain" } })
-        : h("span", { style: { fontSize: "11px", color: props.dark ? "#8a8a8a" : "#999" } }, "未设置")
+        ? h("img", { src: props.src, alt: "", style: { maxHeight: "22px", maxWidth: "78px", objectFit: "contain" } })
+        : h("span", { style: { fontSize: "10.5px", color: props.dark ? "#8a8a8a" : "#999" } }, "未设置")
     );
   }
 
@@ -293,100 +295,120 @@
       );
     }
 
-    function imageRow(tone, title) {
+    function imageRow(tone) {
       const src = tone === "dark" ? cfg.darkImg : cfg.lightImg;
-      return h("div", { style: S.group },
-        h("div", { style: S.sub }, title),
-        h("div", { style: S.row },
-          h(Thumb, { src: src, dark: tone === "dark" }),
-          picker(tone, src ? "更换" : "选择图片"),
-          src
-            ? h("button", {
-                type: "button", style: S.btn,
-                onClick: function () { update(tone === "dark" ? { darkImg: "" } : { lightImg: "" }); }
-              }, "清除")
-            : null
-        )
+      return h("div", { style: S.body },
+        h(Thumb, { src: src, dark: tone === "dark" }),
+        picker(tone, src ? "更换" : "选择"),
+        src
+          ? h("button", {
+              type: "button", style: S.btn,
+              onClick: function () { update(tone === "dark" ? { darkImg: "" } : { lightImg: "" }); }
+            }, "清除")
+          : null
       );
     }
 
-    /** 预览：未设置时按宿主真实的字号/字重/字距呈现，便于对比。 */
     function previewPane(dark) {
       const bg = dark ? "#171717" : "#f5f5f5";
       const fg = dark ? "#ffffff" : "#111111";
       const state = effective(cfg);
+      const inner = {};
+      if (cfg.width > 0) {
+        inner.width = cfg.width + "px";
+        inner.justifyContent = cfg.align === "center" ? "center" : cfg.align === "right" ? "flex-end" : "flex-start";
+      }
       let body;
       if (state.hasImage) {
         const src = dark ? (cfg.darkImg || cfg.lightImg) : (cfg.lightImg || cfg.darkImg);
-        body = h("img", { src: src, alt: "", style: Object.assign({}, imgStyle(cfg)) });
+        body = h("img", { src: src, alt: "", style: imgStyle(cfg) });
       } else if (state.hasText) {
         body = h("span", {
-          style: Object.assign(textStyle(cfg, fg), {
-            marginLeft: cfg.gap + "px",
+          style: Object.assign(textStyle(cfg), {
+            color: fg,
             fontSize: Math.round(cfg.height * 0.78) + "px",
             letterSpacing: "0.02em",
             whiteSpace: "nowrap"
           })
         }, cfg.text);
       } else {
-        // 宿主默认：沿用侧边栏品牌名的字号 18px、字重 600、字距 0.04em。
         body = h("span", {
-          style: {
-            marginLeft: cfg.gap + "px",
-            color: fg,
-            fontSize: "18px",
-            fontWeight: 600,
-            letterSpacing: "0.04em",
-            lineHeight: "24px",
-            whiteSpace: "nowrap"
-          }
+          style: { color: fg, fontSize: "18px", fontWeight: 600, letterSpacing: "0.04em", lineHeight: "24px", whiteSpace: "nowrap" }
         }, "DeepSeek");
       }
       return h("div", { style: Object.assign({ background: bg }, S.pvBox) },
-        h("span", { style: { color: fg, opacity: 0.85, fontSize: "16px", marginRight: "4px", flex: "none" } }, "\u25CF"),
-        body
+        h("span", { style: { color: fg, opacity: 0.85, fontSize: "15px", marginRight: "6px", flex: "none" } }, "\u25CF"),
+        h("div", { style: Object.assign({ display: "inline-flex", alignItems: "center", minWidth: 0 }, inner) }, body)
       );
     }
 
     const state = effective(cfg);
-    const fontOptions = [
-      { value: "host", label: "跟随宿主" },
-      { value: "sans", label: "无衬线" },
-      { value: "serif", label: "衬线" },
-      { value: "mono", label: "等宽" }
-    ];
-    const weightOptions = [
-      { value: 400, label: "常规" },
-      { value: 600, label: "半粗" },
-      { value: 700, label: "粗体" }
-    ];
-    const fitOptions = [
-      { value: "contain", label: "完整显示" },
-      { value: "fill", label: "拉伸满铺" },
-      { value: "cover", label: "等比满铺" }
-    ];
 
     return h("div", { style: S.page },
 
-      h("div", { style: S.group },
-        h("div", { style: S.label }, "文字"),
-        h("input", {
-          type: "text", value: cfg.text, placeholder: "留空则使用宿主默认品牌",
-          style: S.input,
-          onChange: function (e) { update({ text: e.target.value }); }
-        }),
-        state.hasImage && !state.hasText
-          ? h("div", { style: S.warn }, "已设置图片，品牌位显示图片；这里的文字不会生效。要显示文字请先清除图片。")
-          : state.hasImage
-            ? h("div", { style: S.warn }, "图片优先：这个位置的文字不会显示，清除图片后才会生效。")
-            : null,
-        h("div", { style: S.row },
-          h("span", { style: S.sub }, "字体"),
-          h(Seg, { value: cfg.fontFamily, options: fontOptions, onChange: function (v) { update({ fontFamily: v }); } })
+      h("div", { style: S.groupTitle }, "内容"),
+      h("div", { style: S.grid },
+        h(Row, { label: "文字" }),
+        h("div", { style: S.body },
+          h("input", {
+            type: "text", value: cfg.text, placeholder: "留空则使用宿主默认品牌",
+            style: S.input,
+            onChange: function (e) { update({ text: e.target.value }); }
+          })
         ),
-        h("div", { style: S.row },
-          h("span", { style: S.sub }, "字重"),
-          h(Seg, { value: cfg.fontWeight, options: weightOptions, onChange: function (v) { update({ fontWeight: v }); } }),
+        state.hasImage ? h(Row, { label: "" }) : null,
+        state.hasImage
+          ? h("div", { style: S.warn }, "图片优先：这个位置的文字不会显示，清除图片后才会生效。")
+          : null
+      ),
+
+      h("div", { style: S.divider }),
+
+      h("div", { style: S.groupTitle }, "图片"),
+      h("div", { style: S.grid },
+        h(Row, { label: "深色主题" }),
+        imageRow("dark"),
+        h(Row, { label: "浅色主题" }),
+        imageRow("light"),
+        h(Row, { label: "填充" }),
+        h(Seg, {
+          value: cfg.imgFit,
+          options: [
+            { value: "contain", label: "完整" },
+            { value: "fill", label: "拉伸" },
+            { value: "cover", label: "等比满铺" }
+          ],
+          onChange: function (v) { update({ imgFit: v }); }
+        })
+      ),
+      h("div", { style: S.hint }, "图片优先于文字；只需一张时两个主题共用。填充依赖下方宽度：宽度为自动时按高度等比缩放。"),
+
+      h("div", { style: S.divider }),
+
+      h("div", { style: S.groupTitle }, "字体"),
+      h("div", { style: S.grid },
+        h(Row, { label: "字体" }),
+        h(Seg, {
+          value: cfg.fontFamily,
+          options: [
+            { value: "host", label: "跟随宿主" },
+            { value: "sans", label: "无衬线" },
+            { value: "serif", label: "衬线" },
+            { value: "mono", label: "等宽" }
+          ],
+          onChange: function (v) { update({ fontFamily: v }); }
+        }),
+        h(Row, { label: "字重" }),
+        h("div", { style: S.body },
+          h(Seg, {
+            value: cfg.fontWeight,
+            options: [
+              { value: 400, label: "常规" },
+              { value: 600, label: "半粗" },
+              { value: 700, label: "粗体" }
+            ],
+            onChange: function (v) { update({ fontWeight: v }); }
+          }),
           h("button", {
             type: "button", style: cfg.italic ? S.btnOn : S.btn,
             onClick: function () { update({ italic: !cfg.italic }); }
@@ -396,50 +418,54 @@
 
       h("div", { style: S.divider }),
 
-      h("div", { style: S.group },
-        h("div", { style: S.label }, "图片"),
-        h("div", { style: S.hint }, "上传后优先于文字；只设置一张时两个主题共用。透明背景建议 PNG 或 WebP。"),
-        imageRow("dark", "深色主题用图（浅色字）"),
-        imageRow("light", "浅色主题用图（深色字）"),
-        h("div", { style: S.row },
-          h("span", { style: S.sub }, "填充"),
-          h(Seg, { value: cfg.imgFit, options: fitOptions, onChange: function (v) { update({ imgFit: v }); } })
+      h("div", { style: S.groupTitle }, "布局"),
+      h("div", { style: S.grid },
+        h(Row, { label: "高度" }),
+        h("div", { style: S.body },
+          h("input", {
+            type: "range", min: 12, max: MAX_HEIGHT, step: 1, value: cfg.height, style: S.slider,
+            onChange: function (e) { update({ height: Number(e.target.value) }); }
+          }),
+          h("span", { style: S.value }, cfg.height + " px")
         ),
-        h("div", { style: S.hint }, "完整显示＝保持比例不裁剪；拉伸满铺＝铺满设定宽度可能变形；等比满铺＝铺满设定宽度并裁掉超出部分。两者都需要下面的宽度大于「自动」。"),
-        h("div", { style: S.label }, "宽度：" + (cfg.width > 0 ? cfg.width + " px" : "自动（按高度等比）")),
-        h("input", {
-          type: "range", min: 0, max: MAX_WIDTH, step: 4, value: cfg.width, style: S.slider,
-          onChange: function (e) { update({ width: Number(e.target.value) }); }
+        h(Row, { label: "宽度" }),
+        h("div", { style: S.body },
+          h("input", {
+            type: "range", min: 0, max: MAX_WIDTH, step: 4, value: cfg.width, style: S.slider,
+            onChange: function (e) { update({ width: Number(e.target.value) }); }
+          }),
+          h("span", { style: S.value }, cfg.width > 0 ? cfg.width + " px" : "自动")
+        ),
+        h(Row, { label: "对齐" }),
+        h(Seg, {
+          value: cfg.align,
+          options: [
+            { value: "left", label: "左" },
+            { value: "center", label: "中" },
+            { value: "right", label: "右" }
+          ],
+          onChange: function (v) { update({ align: v }); }
         }),
-        h("div", { style: S.hint }, "向左到底为自动；向右拉到 " + MAX_WIDTH + " px 可铺满整个品牌位。")
+        h(Row, { label: "间距" }),
+        h("div", { style: S.body },
+          h("input", {
+            type: "range", min: 0, max: 80, step: 1, value: cfg.gap, style: S.slider,
+            onChange: function (e) { update({ gap: Number(e.target.value) }); }
+          }),
+          h("span", { style: S.value }, cfg.gap + " px")
+        )
       ),
+      h("div", { style: S.hint }, "「宽度」是品牌位占用的横向区域；设为自动时按内容收缩，对齐看不出差别。拉到最宽可铺满侧边栏。"),
 
       h("div", { style: S.divider }),
 
-      h("div", { style: S.group },
-        h("div", { style: S.label }, "高度：" + cfg.height + " px"),
-        h("input", {
-          type: "range", min: 12, max: 48, step: 1, value: cfg.height, style: S.slider,
-          onChange: function (e) { update({ height: Number(e.target.value) }); }
-        }),
-        h("div", { style: S.label }, "与鲸鱼图标的间距：" + cfg.gap + " px"),
-        h("input", {
-          type: "range", min: 0, max: 80, step: 1, value: cfg.gap, style: S.slider,
-          onChange: function (e) { update({ gap: Number(e.target.value) }); }
-        })
-      ),
+      h("div", { style: S.groupTitle }, "预览"),
+      h("div", { style: S.preview }, previewPane(true), previewPane(false)),
+      h("div", { style: S.hint }, state.active
+        ? "左为深色主题，右为浅色主题；改动立即生效。"
+        : "当前未填内容，界面使用宿主默认品牌；预览按宿主的字号与字重近似呈现，实际字形由宿主绘制。"),
 
-      h("div", { style: S.divider }),
-
-      h("div", { style: S.group },
-        h("div", { style: S.label }, "预览"),
-        h("div", { style: S.preview }, previewPane(true), previewPane(false)),
-        h("div", { style: S.hint }, state.active
-          ? "左为深色主题，右为浅色主题；改动立即生效。"
-          : "当前未填文字或图片，界面使用宿主默认品牌；预览按宿主的字号与字重近似呈现，实际字形由宿主绘制。")
-      ),
-
-      h("div", { style: S.row },
+      h("div", { style: S.footer },
         h("button", { type: "button", style: S.btn, onClick: reset }, "恢复宿主默认")
       )
     );

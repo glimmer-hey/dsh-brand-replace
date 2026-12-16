@@ -23,3 +23,5 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Follow-native mode registers nothing, so the default appearance is identical to stock
   DeepSeek Harness.
 - No DeepSeek logo or brand artwork is bundled.
+- Configuration uses a new storage key (`config.v2`), so an earlier draft's settings do not
+  carry over: the plugin starts in follow-native mode after upgrading.

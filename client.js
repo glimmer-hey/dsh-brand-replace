@@ -10,7 +10,7 @@
 (() => {
   const PLUGIN_ID = "dsh-brand-replace";
   const STYLE_ID = PLUGIN_ID + "-style";
-  const STORAGE_KEY = PLUGIN_ID + ".config.v1";
+  const STORAGE_KEY = PLUGIN_ID + ".config.v2";
   const DEFAULT_TEXT = "DeepSeek";
   const MODES = ["native", "text", "image"];
 

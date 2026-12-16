@@ -16,11 +16,11 @@ The whale mark itself is left untouched, and you can go back to the original loo
 
 ## Install
 
-1. Open **Settings → Plugins** (or the plugin manager) in DeepSeek Harness.
-2. Add this repository as the install source: `glimmer-hey/dsh-brand-replace`
+1. Open **Settings → Plugins** in DeepSeek Harness.
+2. Use the install entry and supply this repository's URL: `https://github.com/glimmer-hey/dsh-brand-replace`
 3. Enable the plugin.
 
-For local development, install from a directory instead of the repository URL.
+For local development you can install from the checked-out directory instead of the URL.
 
 ## Usage
 
@@ -47,6 +47,12 @@ before being stored, to keep browser storage small.
 - No network requests, no Host-side code, no file-system access.
 - Images are read by the browser's file picker and stored as data URLs in this browser profile.
 - Clearing site data or uninstalling the plugin removes them.
+
+## Updating
+
+Pull the latest commit and reinstall through the same install entry, or let the plugin manager
+reload the package. Version history and change notes live in [CHANGELOG.md](CHANGELOG.md);
+bump the version there and in `package.json` together.
 
 ## Compatibility
 

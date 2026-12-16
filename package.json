@@ -1,15 +1,15 @@
 {
   "name": "dsh-brand-replace",
   "version": "1.0.0",
-  "description": "Replace the sidebar brand text in DeepSeek Harness with your own image or text.",
+  "description": "把侧边栏品牌文字替换为自定义文字或图片，支持深色与浅色主题",
   "keywords": [
     "DSH",
     "DSH-plugin",
-    "plugin",
-    "branding",
-    "sidebar",
-    "logo",
-    "theme"
+    "插件",
+    "品牌",
+    "侧边栏",
+    "图标",
+    "主题"
   ],
   "license": "MIT",
   "type": "module",
@@ -28,7 +28,7 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "README.zh.md",
+    "README.en.md",
     "CHANGELOG.md",
     "LICENSE"
   ],

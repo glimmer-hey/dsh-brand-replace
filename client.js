@@ -50,9 +50,18 @@
     listeners.forEach((fn) => { try { fn(); } catch (e) {} });
   }
 
+  let writeTimer = null;
+
+  function flush() {
+    if (writeTimer !== null) { clearTimeout(writeTimer); writeTimer = null; }
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cache)); } catch (e) {}
+  }
+
+  /** 界面立即刷新，落盘延迟 200 ms，避免连续输入时反复写入整份配置。 */
   function update(patch) {
     cache = Object.assign({}, getConfig(), patch);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cache)); } catch (e) {}
+    if (writeTimer !== null) clearTimeout(writeTimer);
+    writeTimer = setTimeout(function () { writeTimer = null; flush(); }, 200);
     emit();
   }
 
@@ -101,18 +110,17 @@
       "--br-gap": cfg.gap + "px"
     };
 
-    const useText = cfg.mode === "text" || (cfg.mode === "image" && !cfg.lightImg && !cfg.darkImg);
+    // 两种主题各用一张图；只设置了一张时另一主题复用这一张，避免出现空白。
+    const lightSrc = cfg.lightImg || cfg.darkImg;
+    const darkSrc = cfg.darkImg || cfg.lightImg;
+    const useText = cfg.mode === "text" || (cfg.mode === "image" && !lightSrc && !darkSrc);
     if (useText) {
       return h("span", { style: wrap }, h("span", { "data-br-text": "1" }, cfg.text));
     }
 
     return h("span", { style: wrap },
-      cfg.lightImg
-        ? h("img", { "data-br-img": "1", "data-br-tone": "light", src: cfg.lightImg, alt: "", draggable: false })
-        : null,
-      cfg.darkImg
-        ? h("img", { "data-br-img": "1", "data-br-tone": "dark", src: cfg.darkImg, alt: "", draggable: false })
-        : null
+      h("img", { "data-br-img": "1", "data-br-tone": "light", src: lightSrc, alt: "", draggable: false }),
+      h("img", { "data-br-img": "1", "data-br-tone": "dark", src: darkSrc, alt: "", draggable: false })
     );
   }
 
@@ -297,13 +305,22 @@
         // 默认「跟随原生」时不注册，外观保持 DeepSeek Harness 原样。
         ctx.slots.inject("sidebar.brand.name", () => {
           let dispose = null;
+          let registered = false;
           const sync = () => {
-            if (dispose) { dispose(); dispose = null; }
-            if (getConfig().mode === "native") return;
-            dispose = ctx.slots.register(
-              { name: "sidebar.brand.name", id: PLUGIN_ID + ".brand", priority: -1 },
-              Brand
-            );
+            const want = getConfig().mode !== "native";
+            if (want === registered) return;
+            if (registered && dispose) { dispose(); dispose = null; }
+            registered = want;
+            if (!want) return;
+            try {
+              dispose = ctx.slots.register(
+                { name: "sidebar.brand.name", id: PLUGIN_ID + ".brand", priority: -1 },
+                Brand
+              );
+            } catch (e) {
+              registered = false;
+              console.error("[brand-replace] register failed:", e);
+            }
           };
           sync();
           const off = subscribe(sync);
@@ -315,7 +332,7 @@
 
         ctx.slots.inject("settings.section", () =>
           ctx.slots.register(
-            { name: "settings.section", id: PLUGIN_ID, order: 46, label: "Brand" },
+            { name: "settings.section", id: PLUGIN_ID, order: 46, label: "品牌替换" },
             Settings
           )
         );

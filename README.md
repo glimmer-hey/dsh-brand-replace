@@ -1,72 +1,67 @@
-# Brand replacement for DeepSeek Harness
+# 品牌替换（DeepSeek Harness 插件）
 
-Replace the brand name next to the whale in the sidebar with your own text or image.
-The whale mark itself is left untouched, and you can go back to the original look at any time.
+把侧边栏鲸鱼旁边的品牌文字换成你自己的文字或图片，鲸鱼图标保持不变，随时可以恢复原样。
 
-![icon](icon.svg)
+![图标](icon.svg)
 
-## Features
+## 功能概览
 
-- **Three display modes** — keep the native DeepSeek branding (default), show your own text, or show an image.
-- **Light and dark aware** — upload one image per theme and it switches automatically with the theme.
-- **Adjustable** — height (12–48 px) and the gap to the whale icon (0–80 px).
-- **Live preview** — see the result for both themes while you edit; changes apply immediately.
-- **Local only** — settings and images are stored in your browser (localStorage). Nothing is uploaded, and the plugin needs no Host permission.
-- **Reversible** — switch back to *Follow native* or uninstall the plugin; the original branding returns.
+- **三种显示方式**——跟随原生（默认）、自定义文字、自定义图片。
+- **深浅主题自适应**——深色、浅色各传一张图，跟随主题自动切换。
+- **可调尺寸**——高度 12–48 px、与鲸鱼图标的间距 0–80 px。
+- **实时预览**——编辑时同时看到深浅两种主题的效果，改动立即生效。
+- **仅在本机**——配置与图片保存在浏览器本地（localStorage），不上传任何数据，插件不需要宿主权限。
+- **可逆**——切回「跟随原生」或卸载插件，原有品牌显示即刻恢复。
 
-## Install
+## 安装
 
-1. Open **Settings → Plugins** in DeepSeek Harness.
-2. Use the install entry and supply this repository's URL: `https://github.com/glimmer-hey/dsh-brand-replace`
-3. Enable the plugin.
+1. 打开 **设置 → 插件**。
+2. 在安装入口填入本仓库地址：`https://github.com/glimmer-hey/dsh-brand-replace`
+3. 启用插件。
 
-For local development you can install from the checked-out directory instead of the URL.
+本地开发时可用目录路径安装，代替仓库地址。
 
-## Usage
+## 使用
 
-Open **Settings → Brand**:
+打开 **设置 → 品牌替换**：
 
-| Option | What it does |
+| 选项 | 作用 |
 |---|---|
-| Follow native | Leaves the sidebar untouched (default) |
-| Text | Replaces the brand text with your own string; colour follows the theme |
-| Image | Uses your uploaded image; one file for the dark theme (light artwork) and one for the light theme (dark artwork) |
+| 跟随原生 | 不改动侧边栏（默认） |
+| 文字 | 用自定义文字替换品牌名，颜色跟随主题 |
+| 图片 | 使用上传的图片：深色主题用浅色字那张，浅色主题用深色字那张 |
 
-Height and gap sliders apply to the text and image modes. **Reset to defaults** returns to *Follow native*.
+高度与间距滑块对文字、图片两种方式生效。**恢复默认** 会回到「跟随原生」。
 
-## How it works
+## 实现说明
 
-The plugin registers into the `sidebar.brand.name` slot (a single-occupancy cell) with a lower
-priority than the shipped entry, so it only takes over when you actually choose text or image.
-In *Follow native* mode it does not register at all, which is why the default look is identical
-to stock DeepSeek Harness. Uploaded images are downscaled to three times the display height
-before being stored, to keep browser storage small.
+插件注册到 `sidebar.brand.name` 插槽（单占用单元），优先级低于内置条目，因此只有在你主动选择
+文字或图片时才会接管显示；「跟随原生」模式下完全不注册，所以默认外观与原生 DeepSeek Harness
+一致。上传的图片会先缩放到显示高度的 3 倍再保存，避免占用过多浏览器存储。
 
-## Privacy and permissions
+## 隐私与权限
 
-- No network requests, no Host-side code, no file-system access.
-- Images are read by the browser's file picker and stored as data URLs in this browser profile.
-- Clearing site data or uninstalling the plugin removes them.
+- 无网络请求、无宿主端代码、无文件系统访问。
+- 图片由浏览器文件选择器读取，以 data URL 形式保存在当前浏览器配置中。
+- 清除站点数据或卸载插件即清除。
 
-## Updating
+## 更新
 
-Pull the latest commit and reinstall through the same install entry, or let the plugin manager
-reload the package. Version history and change notes live in [CHANGELOG.md](CHANGELOG.md);
-bump the version there and in `package.json` together.
+拉取最新提交后，通过同一安装入口重装，或在插件管理器里让插件重新加载。版本与改动记录见
+[CHANGELOG.md](CHANGELOG.md)；发布时同步修改其中的版本号与 `package.json` 的 version。
 
-## Compatibility
+## 兼容性
 
-Requires DeepSeek Harness `0.3.0-0` or newer (`<1.0.0`).
+需要 DeepSeek Harness `0.3.0-0` 及以上（`<1.0.0`）。
 
-## Disclaimer
+## 声明
 
-This is an independent, unofficial plugin. It is not affiliated with, endorsed by, or sponsored by
-DeepSeek. "DeepSeek" and the whale mark are trademarks of their respective owner and are used here
-only to describe the host application. This package contains no DeepSeek logo or brand artwork:
-the default mode renders nothing, and the built-in default text is plain type.
+本项目是独立的非官方插件，与 DeepSeek 无隶属、背书或赞助关系。「DeepSeek」及鲸鱼标识归其
+权利人所有，此处仅用于说明本插件所适配的宿主应用。本包不包含任何 DeepSeek 标识或品牌图形：
+默认模式不渲染内容，内置默认文字为纯文本。
 
-## License
+## 许可
 
-MIT — see [LICENSE](LICENSE).
+MIT，见 [LICENSE](LICENSE)。
 
-See [CHANGELOG.md](CHANGELOG.md) for release history.
+版本历史见 [CHANGELOG.md](CHANGELOG.md)。
